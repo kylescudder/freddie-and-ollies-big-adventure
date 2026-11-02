@@ -35,3 +35,31 @@ static func install() -> void:
 		start.device = device
 		start.button_index = JOY_BUTTON_START
 		InputMap.action_add_event("pause_game", start)
+
+	# Third-person controls, with independent keyboard orbit and right-stick look.
+	for player in range(2):
+		for suffix in ["jump","look_left","look_right","look_up","look_down"]:
+			var action := "cat%d_%s" % [player,suffix]
+			if InputMap.has_action(action):
+				continue
+			InputMap.add_action(action,0.2)
+			if suffix=="jump":
+				var key := InputEventKey.new()
+				key.physical_keycode = KEY_SPACE if player==0 else KEY_ENTER
+				InputMap.action_add_event(action,key)
+				var jump := InputEventJoypadButton.new()
+				jump.device = player
+				jump.button_index = JOY_BUTTON_B
+				InputMap.action_add_event(action,jump)
+			else:
+				var horizontal: bool = suffix in ["look_left","look_right"]
+				var negative: bool = suffix in ["look_left","look_up"]
+				var motion := InputEventJoypadMotion.new()
+				motion.device = player
+				motion.axis = JOY_AXIS_RIGHT_X if horizontal else JOY_AXIS_RIGHT_Y
+				motion.axis_value = -1.0 if negative else 1.0
+				InputMap.action_add_event(action,motion)
+				if horizontal:
+					var key := InputEventKey.new()
+					key.physical_keycode = (KEY_Q if negative else KEY_C) if player==0 else (KEY_COMMA if negative else KEY_PERIOD)
+					InputMap.action_add_event(action,key)

@@ -1,86 +1,99 @@
 extends Node
-
 const Bindings = preload("res://game/scripts/input_bindings.gd")
-const GOALS := ["Stand on both paw switches together.", "Pick up the golden key by the cabinet.", "Bring both cats to the green door.", "A little teamwork. A big adventure."]
-const HINTS := ["One cat on each gold switch. Both switches must be pressed at the same time.", "The key is in front of the cabinet on the back wall. Move close and press E, / or your controller's A button.", "Meet near the green door at the back right. With both cats close, press either cat's interact button.", "You did it! Restart to explore again."]
-@onready var world: AdventureWorld = $World
-var ui: Control
-var objective: Label
-var steps: Label
-var friendship: Label
-var hint: Label
-var pause_button: Button
-var overlay: Control
-var overlay_title: Label
-var overlay_text: Label
-var overlay_primary: Button
-var hint_visible: bool = false
-var overlay_kind: String = ""
-var player_labels: Array[Label] = []
-var font: SystemFont
-var title_font: SystemFont
+@onready var world: AdventureWorld3D = $World
+var views: Array[SubViewport] = []
+var rigs: Array[CatCameraRig] = []
 
 func _enter_tree() -> void:
 	Bindings.install()
 
 func _ready() -> void:
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Helvetica Neue", "DejaVu Sans", "Arial"])
-	title_font = SystemFont.new()
-	title_font.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
-	var background := CanvasLayer.new()
-	background.layer = -1
-	add_child(background)
-	var background_root := Control.new()
-	background.add_child(background_root)
-	panel(background_root,Rect2(64,226,1152,614),"edf0e7",14,"dbe1d3")
-	panel(background_root,Rect2(65,760,1150,79),"fbfcf6",0,"dde4d6")
+	var root_ui := Control.new()
+	add_child(root_ui)
 	for index in range(2):
-		panel(background_root,Rect2(64+index*590,858,562,67),"fafbf6",9,"e1e5d9")
+		var container := SubViewportContainer.new()
+		container.position = Vector2(index*640,0)
+		container.size = Vector2(640,800)
+		container.stretch = true
+		root_ui.add_child(container)
+		var view := SubViewport.new()
+		view.size = Vector2i(640,800)
+		view.msaa_3d = Viewport.MSAA_4X
+		view.world_3d = world.get_world_3d()
+		container.add_child(view)
+		views.append(view)
+		var rig := CatCameraRig.new()
+		rig.target = world.cats[index]
+		view.add_child(rig)
+		rigs.append(rig)
+
+	build_hud()
+
+const GOALS := ["Stand on both paw switches together.","Find the key by the cabinet.","Meet at the green door, together.","Home is better together."]
+const HINTS := ["One cat on each golden paw switch, at the same time. The switches sit on opposite sides of the rug.","The golden key is on the floor in front of the cabinet. Move close and press E, / or controller A.","Bring both cats to the green door, then press either cat's interact button.","Your first adventure is complete. Play again to explore."]
+var ui: Control
+var objective: Label
+var steps: Label
+var friendship: Label
+var hint: Label
+var prompts: Array[Label] = []
+var pause_button: Button
+var overlay: Control
+var overlay_title: Label
+var overlay_text: Label
+var overlay_primary: Button
+var overlay_kind: String = ""
+var hint_visible: bool = false
+var font: SystemFont
+var title_font: SystemFont
+
+func build_hud() -> void:
+	font = SystemFont.new()
+	font.font_names = PackedStringArray(["Helvetica Neue","DejaVu Sans","Arial"])
+	title_font = SystemFont.new()
+	title_font.font_names = PackedStringArray(["Georgia","DejaVu Serif","Times New Roman"])
 	var canvas := CanvasLayer.new()
-	canvas.layer = 1
+	canvas.layer = 3
 	add_child(canvas)
 	ui = Control.new()
-	ui.name = "Interface"
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(ui)
-	label(ui,Rect2(67,30,330,35),"freddie & ollie",28,"3d4c40",true)
-	label(ui,Rect2(69,68,330,20),"the big adventure",11,"71816c")
-	label(ui,Rect2(939,45,140,25),"●  Local co-op",13,"71816c")
-	button(ui,Rect2(1090,37,126,37),"How to play",show_help)
-	label(ui,Rect2(66,112,800,24),"Two cats. One very curious afternoon.",12,"7b8973")
-	label(ui,Rect2(64,143,1040,52),"Small paws. Big adventure.",38,"3d4c40",true)
-	label(ui,Rect2(67,197,850,24),"A cozy puzzle for two. Make yourselves at home.",14,"87917e")
-	label(ui,Rect2(972,169,235,25),world.room.title,14,"56664e")
-	label(ui,Rect2(972,195,235,20),"Sample house · Chapter 1",11,"87917e")
-	label(ui,Rect2(88,244,700,26),"●  A little room to explore",12,"85917c")
-	pause_button = button(ui,Rect2(1025,240,86,34),"Pause",toggle_pause)
-	button(ui,Rect2(1121,240,72,34),"Restart",restart)
-	friendship = label(ui,Rect2(270,718,740,29),"",14,"9d7277")
+	var divide := ColorRect.new()
+	divide.position = Vector2(638,0)
+	divide.size = Vector2(4,800)
+	divide.color = Color("25392ce6")
+	divide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(divide)
+	panel(ui,Rect2(22,20,282,70),"263c33dc",12)
+	label(ui,Rect2(40,29,256,31),"freddie & ollie",25,"f8f1df",true)
+	label(ui,Rect2(42,65,254,18),"The living room · Sample house",11,"c0cebc")
+	panel(ui,Rect2(352,20,576,70),"263c33e8",12)
+	steps = label(ui,Rect2(371,29,530,20),"A little teamwork · 1 of 3",11,"b9cfaf")
+	objective = label(ui,Rect2(371,53,535,27),GOALS[0],17,"fff7e4")
+	pause_button = button(ui,Rect2(1060,24,94,35),"Pause",toggle_pause)
+	button(ui,Rect2(1162,24,95,35),"Help  F1",show_help)
+	friendship = label(ui,Rect2(350,112,580,30),"",17,"fff5da",true)
 	friendship.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label(ui,Rect2(88,776,220,20),"A little teamwork",11,"8a947e")
-	objective = label(ui,Rect2(88,801,820,27),GOALS[0],16,"3d4c40")
-	steps = label(ui,Rect2(870,785,150,30),"1  /  3",17,"718364")
-	button(ui,Rect2(1022,779,171,40),"Need a nudge?  [H]",toggle_hint)
-	hint = label(ui,Rect2(90,676,1090,35),"",13,"4f6548")
+	hint = label(ui,Rect2(190,595,900,52),"",16,"fff6dd")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for index in range(2):
-		var x := 84+index*590
-		label(ui,Rect2(x,869,120,24),"Freddie" if index==0 else "Ollie",17,"53654b")
-		label(ui,Rect2(x,898,260,20),"White coat · blue eyes" if index==0 else "Black coat · green eyes",11,"8d9784")
-		var controls := "W A S D   move       E   interact" if index==0 else "Arrows   move       /   interact"
-		player_labels.append(label(ui,Rect2(x+200,876,340,40),controls,13,"718364"))
-	label(ui,Rect2(67,936,1100,22),"♡  Leave them close together. Friendship happens in the quiet moments.",12,"919b87")
-	button(ui,Rect2(1028,930,188,27),"About your real house",show_house)
+		var x := 22+index*640
+		panel(ui,Rect2(x,678,596,100),"263c33dc",12)
+		label(ui,Rect2(x+18,688,220,30),"Freddie" if index==0 else "Ollie",24,"d9ebf5" if index==0 else "c9e3ad",true)
+		label(ui,Rect2(x+18,723,560,19),"W A S D   move     E   interact     Space   jump" if index==0 else "Arrows   move     /   interact     Enter   jump",12,"ececda")
+		label(ui,Rect2(x+18,749,560,19),"Q / C or right-drag   camera" if index==0 else ", / .   camera     ·     Controllers: right stick",11,"bdcdb6")
+		var prompt := label(ui,Rect2(x+12,638,574,29),"",14,"fff3ce")
+		prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		prompts.append(prompt)
+	button(ui,Rect2(1070,63,187,28),"Need a nudge?  H",toggle_hint)
 	build_overlay()
 	world.stage_changed.connect(on_stage_changed)
-	Input.joy_connection_changed.connect(func(_device: int,_connected: bool) -> void: update_controllers())
-	update_controllers()
 	get_window().focus_exited.connect(func() -> void:
 		if overlay_kind=="" and world.stage<3:
 			set_overlay("pause"))
 
-func panel(parent: Node, rect: Rect2, color: String, radius: int, border: String = "") -> Panel:
+func panel(parent: Node, rect: Rect2, color: String, radius: int) -> Panel:
 	var control := Panel.new()
 	control.position = rect.position
 	control.size = rect.size
@@ -88,9 +101,6 @@ func panel(parent: Node, rect: Rect2, color: String, radius: int, border: String
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(color)
 	style.set_corner_radius_all(radius)
-	if border!="":
-		style.border_color = Color(border)
-		style.set_border_width_all(1)
 	control.add_theme_stylebox_override("panel",style)
 	parent.add_child(control)
 	return control
@@ -104,6 +114,8 @@ func label(parent: Node, rect: Rect2, text: String, size: int, color: String, di
 	control.add_theme_font_override("font",title_font if display else font)
 	control.add_theme_font_size_override("font_size",size)
 	control.add_theme_color_override("font_color",Color(color))
+	control.add_theme_color_override("font_shadow_color",Color("14201999"))
+	control.add_theme_constant_override("shadow_offset_y",1)
 	parent.add_child(control)
 	return control
 
@@ -114,15 +126,15 @@ func button(parent: Node, rect: Rect2, text: String, action: Callable) -> Button
 	control.text = text
 	control.focus_mode = Control.FOCUS_NONE
 	control.add_theme_font_override("font",font)
-	control.add_theme_font_size_override("font_size",12)
-	for state_color in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-		control.add_theme_color_override(state_color,Color("5c7052"))
+	control.add_theme_font_size_override("font_size",13)
+	for state in ["font_color","font_focus_color","font_hover_color","font_pressed_color"]:
+		control.add_theme_color_override(state,Color("f9f1dc"))
 	for state in ["normal","hover","pressed","focus"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color("e1e8d7" if state=="hover" or state=="pressed" else "f5f7ee")
-		style.border_color = Color("829a6f" if state=="focus" else "d6dfcb")
+		style.bg_color = Color("4b6652f0" if state in ["hover","pressed"] else "2b4538ed")
+		style.set_corner_radius_all(8)
+		style.border_color = Color("c9d9a5" if state=="focus" else "8ca18077")
 		style.set_border_width_all(1)
-		style.set_corner_radius_all(7)
 		control.add_theme_stylebox_override(state,style)
 	control.pressed.connect(action)
 	parent.add_child(control)
@@ -130,31 +142,32 @@ func button(parent: Node, rect: Rect2, text: String, action: Callable) -> Button
 
 func build_overlay() -> void:
 	overlay = Control.new()
-	overlay.name = "PauseAndHelp"
-	overlay.size = Vector2(1280,960)
+	overlay.size = Vector2(1280,800)
 	overlay.visible = false
 	ui.add_child(overlay)
 	var shade := ColorRect.new()
-	shade.size = Vector2(1280,960)
-	shade.color = Color("edf0e7ed")
+	shade.size = Vector2(1280,800)
+	shade.color = Color("192c25cc")
 	overlay.add_child(shade)
-	panel(overlay,Rect2(300,260,680,420),"fafbf5",18,"dbe1d3")
-	overlay_title = label(overlay,Rect2(340,300,600,60),"A little catnap.",34,"3d4c40",true)
+	panel(overlay,Rect2(280,180,720,440),"243c32fa",18)
+	overlay_title = label(overlay,Rect2(320,219,640,52),"A little catnap.",34,"f8eed8",true)
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_text = label(overlay,Rect2(350,383,580,165),"",16,"7b8870")
-	overlay_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overlay_text = label(overlay,Rect2(330,300,620,174),"",17,"d0dbc4")
 	overlay_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_primary = button(overlay,Rect2(510,558,260,47),"Keep exploring",close_overlay)
+	overlay_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	overlay_primary = button(overlay,Rect2(510,500,260,45),"Keep exploring",close_overlay)
 	overlay_primary.focus_mode = Control.FOCUS_ALL
-	var restart_button := button(overlay,Rect2(550,619,180,33),"Restart room  [R]",restart)
-	restart_button.focus_mode = Control.FOCUS_ALL
+	var reset := button(overlay,Rect2(550,565,180,32),"Restart room  R",restart)
+	reset.focus_mode = Control.FOCUS_ALL
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not world.is_paused and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+		rigs[0].yaw -= event.relative.x*0.005
+		rigs[0].pitch = clampf(rigs[0].pitch-event.relative.y*0.005,-0.65,0.05)
 
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("pause_game"):
-		if overlay_kind!="":
-			close_overlay()
-		elif world.stage<3:
-			set_overlay("pause")
+		toggle_pause()
 	if Input.is_action_just_pressed("restart_room"):
 		restart()
 	if Input.is_action_just_pressed("show_help"):
@@ -162,6 +175,14 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("show_hint"):
 		toggle_hint()
 	friendship.text = "A little nose boop.  ♡" if world.interaction=="booping" else ("You missed a spot.  ♡" if world.interaction=="grooming" else "")
+	for index in range(prompts.size()):
+		var cat := world.cats[index]
+		var interact := "E" if index==0 else "/"
+		match world.stage:
+			0: prompts[index].text = "Stay here — your friend needs the other switch." if world.switches.any(func(area: Area3D) -> bool: return area.overlaps_body(cat)) else "Find a golden paw switch."
+			1: prompts[index].text = "%s / controller A   Pick up key" % interact if cat.position.distance_to(world.room.key_position)<0.75 else "A key is waiting by the cabinet."
+			2: prompts[index].text = "%s / controller A   Open together" % interact if cat.position.distance_to(world.room.door_position)<0.8 else "Meet your friend at the green door."
+			3: prompts[index].text = ""
 
 func toggle_pause() -> void:
 	if overlay_kind!="":
@@ -179,14 +200,11 @@ func set_overlay(kind: String) -> void:
 			overlay_title.text = "A little catnap."
 			overlay_text.text = "Your adventure can wait a moment.\n\nEscape or controller Start to continue.\nR to start the room again."
 		"help":
-			overlay_title.text = "A small adventure, together."
-			overlay_text.text = "Freddie: W A S D to move, E to interact.\nOllie: arrow keys to move, / to interact.\nControllers: left stick or D-pad, A to interact.\n\nStand on both switches, find the key, then meet at the door. Leave the cats nearby for five seconds to boop and groom. H shows a hint."
-		"house":
-			overlay_title.text = "Every house has a story."
-			overlay_text.text = "This is an illustrated sample living room.\n\nAttach house photos or a walkthrough in chat, or add them to game/references/, for the next level-building pass. iCloud Photos is not connected. Photos are not automatically converted into levels."
+			overlay_title.text = "Two cats. Two little perspectives."
+			overlay_text.text = "Freddie: W A S D, E to interact, Space to jump.\nOllie: arrows, / to interact, Enter to jump.\nCamera: Q/C or right-drag; comma/period for Ollie.\nControllers: left stick move, right stick look, A interact, B jump.\n\nFind both paw switches, collect the key, then meet at the door. Leave the cats nearby for five seconds to boop and groom."
 		"win":
 			overlay_title.text = "Better together."
-			overlay_text.text = "Two clever cats, one open door.\n\nYour first little adventure is complete."
+			overlay_text.text = "Two curious cats, one open door.\n\nYour first little adventure is complete."
 	overlay_primary.text = "Play again" if kind=="win" else "Keep exploring"
 	overlay_primary.grab_focus()
 
@@ -203,12 +221,10 @@ func show_help() -> void:
 	if world.stage<3:
 		set_overlay("help")
 
-func show_house() -> void:
-	if world.stage<3:
-		set_overlay("house")
-
 func restart() -> void:
 	world.restart()
+	for rig in rigs:
+		rig.reset()
 	hint_visible = false
 	hint.text = ""
 	overlay_kind = ""
@@ -221,15 +237,7 @@ func toggle_hint() -> void:
 
 func on_stage_changed(stage: int) -> void:
 	objective.text = GOALS[stage]
-	steps.text = "%d  /  3" % mini(stage+1,3) if stage<3 else "Complete  ♡"
+	steps.text = "A little teamwork · %d of 3" % mini(stage+1,3) if stage<3 else "Room complete  ♡"
 	hint.text = HINTS[stage] if hint_visible else ""
 	if stage==3:
 		set_overlay("win")
-
-func update_controllers() -> void:
-	var devices := Input.get_connected_joypads()
-	for index in range(player_labels.size()):
-		if devices.has(index):
-			player_labels[index].text = "Controller %d:  stick / D-pad + A" % (index+1)
-		else:
-			player_labels[index].text = "W A S D   move       E   interact" if index==0 else "Arrows   move       /   interact"

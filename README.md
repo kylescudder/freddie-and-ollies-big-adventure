@@ -2,9 +2,9 @@
 
 # Freddie & Ollie’s Big Adventure
 
-A **native Godot 4 game written in GDScript**. Two players explore an illustrated isometric room as a white, blue-eyed cat (Freddie) and a black, green-eyed cat (Ollie). The name assignments are provisional.
+A **native Godot 4 game written in GDScript**. Two players explore a **3D living room in third person**, on split screen, as a white, blue-eyed cat (Freddie) and a black, green-eyed cat (Ollie). The name assignments are provisional.
 
-The playable sample room has a cooperative switch puzzle, a collectible key, and a shared exit. Cats boop after five seconds idle nearby, then take turns grooming each other. Moving either cat interrupts affection. Godot handles character movement, collision bodies, switch areas, native UI, input and rendering; no browser, React or Bun is needed to run this version.
+The playable sample room has a cooperative switch puzzle, a collectible key, and a shared exit. Cats can jump onto furniture, and each player has their own orbiting camera that pulls in rather than clipping through walls. Cats boop after five seconds idle nearby, then take turns grooming each other. They only do this when they are on the same level with nothing in between. Moving either cat interrupts affection. Godot handles 3D character movement, collision, switch areas, native UI, input and rendering; no browser, React or Bun is needed to run this version.
 
 ## Play
 
@@ -15,12 +15,12 @@ Tested with **Godot 4.7.2** on macOS.
 - **Terminal:** run `tools/godot` from this directory.
 - **Nix / NixOS:** run `nix run` from this checkout (see below).
 
-| Cat | Keyboard movement | Interact | Controller |
-| --- | --- | --- | --- |
-| Freddie | W A S D | E | Device 0: left stick / D-pad, A |
-| Ollie | Arrow keys | / | Device 1: left stick / D-pad, A |
+| Cat | Move | Interact | Jump | Camera | Controller |
+| --- | --- | --- | --- | --- | --- |
+| Freddie (left screen) | W A S D | E | Space | Q / C, or right-drag the mouse | Device 0: left stick / D-pad move, right stick camera, A interact, B jump |
+| Ollie (right screen) | Arrow keys | / | Enter | , / . | Device 1: same layout |
 
-Players share a keyboard or use two controllers; keyboard and controller input can coexist. **Escape** or controller **Start** pauses/resumes, **R** restarts, **H** toggles a hint, and **F1** opens help. Losing window focus pauses gameplay. The HUD also has native pause, restart and help buttons. Keyboard rollover depends on the keyboard hardware. Physical controllers have not yet been tested.
+Movement is relative to each player's own camera. Players share a keyboard or use two controllers; keyboard and controller input can coexist. **Escape** or controller **Start** pauses/resumes, **R** restarts, **H** toggles a hint, and **F1** opens help. Losing window focus pauses gameplay. The HUD also has native pause, restart and help buttons. Keyboard rollover depends on the keyboard hardware. Physical controllers have not yet been tested.
 
 This is a desktop project, not a standalone exported `.app`: use the installed Godot engine to play. The launcher imports resources automatically on its first run. Export templates are not installed on this machine. Mobile touch controls and a mobile export are not part of this port.
 
@@ -63,16 +63,18 @@ Nix is not installed on the development Mac, so `nix run`, `nix develop`, packag
 
 - `project.godot` — main project, viewport and renderer settings.
 - `game/scenes/main.tscn` — native game scene.
-- `game/scenes/cat.tscn` — reusable `CharacterBody2D` cat scene and collision shape.
-- `game/scripts/cat.gd` — native movement and per-player input.
-- `game/scripts/world.gd` — physics furniture/walls, switch areas, puzzle and friendship behavior.
-- `game/resources/living_room.tres` and `room_definition.gd` — editable collision and puzzle layout, including starts, switches, key and door positions.
-- `game/scripts/room_view.gd` — isometric projection, illustrated sample-room artwork, cat colors, walking, tail and affection animations. Update this artwork alongside room geometry when adding a house-based room.
-- `game/scripts/main.gd` — native Godot controls, HUD, hints, overlays and pause management.
-- `game/scripts/input_bindings.gd` — keyboard, two-device stick/D-pad, interact and pause bindings, installed on startup.
+- `game/scenes/cat.tscn` — reusable `CharacterBody3D` cat scene and capsule collision.
+- `game/scripts/cat.gd` — camera-relative 3D movement, gravity, jumping and per-player input.
+- `game/scripts/cat_model.gd` — procedural 3D cat model: fur and eye colours, walk cycle, tail, boop and grooming poses.
+- `game/scripts/camera_rig.gd` — third-person orbit camera on a collision-aware spring arm.
+- `game/scripts/world.gd` — 3D furniture and wall collision, switch areas, puzzle and friendship behaviour (including line-of-sight and same-level checks).
+- `game/scripts/room_decor.gd` and `meshes.gd` — lighting, architecture, furniture and puzzle props for the sample room. Update these alongside room geometry when adding a house-based room.
+- `game/resources/living_room.tres` and `room_definition.gd` — editable 3D collision and puzzle layout, including starts, switches, key and door positions.
+- `game/scripts/main.gd` — split-screen viewports, HUD, hints, overlays, mouse camera and pause management.
+- `game/scripts/input_bindings.gd` — keyboard, two-device stick/D-pad, interact, jump, camera and pause bindings, installed on startup.
 - `game/tests/run.gd` — engine integration test suite.
 
-The original browser prototype is retained in `prototype/web/` as a reference and excluded from Godot's asset import. Its Bun package manifest, lockfile, source, dependencies and Playwright suite stay together; to run it, `cd prototype/web` and use the instructions in its README. The native game is the primary project.
+The earlier 2D isometric Godot version is kept in `prototype/isometric/` (run it with `godot --path prototype/isometric`). The original browser prototype is retained in `prototype/web/`. Both are references only and are excluded from the main project's import by `prototype/.gdignore`. The web prototype's Bun package manifest, lockfile, source, dependencies and Playwright suite stay together; to run it, `cd prototype/web` and use the instructions in its README. The native game is the primary project.
 
 ## House references
 
@@ -87,15 +89,15 @@ godot --headless --path . --editor --import
 godot --headless --path . --fixed-fps 60 --script res://game/tests/run.gd --log-file .artifacts/godot/tests.log
 ```
 
-The test suite loads the actual game scene, sends keyboard, controller and action input through Godot, waits for native physics, and exercises the full cooperative puzzle, invalid interactions, collision blocking, idle proximity and interruption, alternating groomers, pause/resume/restart, hints, help and HUD button signals. Headless testing passed **45 assertions**, with no failures.
+The test suite loads the actual game scene, sends keyboard, controller and action input through Godot, waits for native 3D physics, and exercises camera-relative movement, camera orbit, jumping onto furniture, camera wall clearance, the full cooperative puzzle, invalid interactions, collision blocking, idle proximity (including no interaction through furniture or across levels) and interruption, alternating groomers, pause/resume/restart, hints, help and HUD button signals. Headless testing passed **68 assertions**, with no failures.
 
 For the same suite plus real rendered-viewport PNGs (requires a desktop display):
 
 ```sh
-godot --path . --fixed-fps 60 --resolution 1280x960 --audio-driver Dummy --script res://game/tests/run.gd --log-file .artifacts/godot/rendered-tests.log -- --capture
+godot --path . --fixed-fps 60 --disable-vsync --resolution 1280x800 --audio-driver Dummy --script res://game/tests/run.gd --log-file .artifacts/third-person/rendered-tests.log -- --capture
 ```
 
-The rendered run passed **50 assertions**: the same 45 gameplay and UI assertions plus five successful screenshot saves. Evidence is under the ignored `.artifacts/godot/` directory, with engine logs, JSON results, initial-room/boop/groom/completion/help screenshots, and an evidence note. The window manager may constrain the requested viewport size; recorded PNG dimensions describe the actual capture.
+The rendered run passed **78 assertions**: the same 68 gameplay and UI assertions plus ten screenshot saves. Screenshots cover the start view, camera orbit and eye colours, jumping, camera wall clearance, the switches, completion, boop, groom, help and an 800×500 window. Evidence is under the ignored `.artifacts/third-person/` directory. The window manager may constrain the requested viewport size; recorded PNG dimensions describe the actual capture.
 
 Unverified: physical controllers, keyboard rollover, Windows/Linux execution, mobile behavior, standalone exports, and actual-house reconstruction. Controller tests inject two native device events; they do not prove physical controller connectivity. Screenshots show native Godot output rather than the browser prototype. System fonts have platform fallbacks; no external font downloads or network services are required by the native game.
 
