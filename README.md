@@ -4,7 +4,7 @@
 
 A **native Godot 4 game written in GDScript**. Two players explore a **3D living room in third person**, on split screen, as a white, blue-eyed cat (Freddie) and a black, green-eyed cat (Ollie). The name assignments are provisional.
 
-The playable sample room has a cooperative switch puzzle, a collectible key, and a shared exit. Cats can jump onto furniture, and each player has their own orbiting camera that pulls in rather than clipping through walls. Cats boop after five seconds idle nearby, then take turns grooming each other. They only do this when they are on the same level with nothing in between. Moving either cat interrupts affection. Godot handles 3D character movement, collision, switch areas, native UI, input and rendering; no browser, React or Bun is needed to run this version.
+The playable level is our house, rebuilt from the walkthrough videos. Downstairs are the hallway, living room and kitchen, with the yard out back. Upstairs are the landing, office, bedroom and bathroom. To solve the puzzle, one cat stands on the paw switch in the kitchen while the other stands on the one in the office. Then a cat jumps onto the bed for the treats, and both cats meet at the automatic feeder for breakfast. Cats can climb the stairs and jump onto furniture, and each player has their own orbiting camera that pulls in rather than clipping through walls. The cats have solid bodies, so they bump into each other instead of passing through. A moving cat stops against an idle one, and a cat that jumps at its partner lands beside it rather than inside it. Cats boop after five seconds idle nearby, then take turns grooming each other. They only do this when they are on the same level with nothing in between. Moving either cat interrupts affection. Godot handles 3D character movement, collision, switch areas, native UI, input and rendering; no browser, React or Bun is needed to run this version.
 
 ## Play
 
@@ -64,12 +64,14 @@ Nix is not installed on the development Mac, so `nix run`, `nix develop`, packag
 - `project.godot` — main project, viewport and renderer settings.
 - `game/scenes/main.tscn` — native game scene.
 - `game/scenes/cat.tscn` — reusable `CharacterBody3D` cat scene and capsule collision.
-- `game/scripts/cat.gd` — camera-relative 3D movement, gravity, jumping and per-player input.
+- `game/scripts/cat.gd` — camera-relative 3D movement, gravity, jumping, per-player input, and the cat-to-cat hitboxes (a spine capsule and head sphere that turn with the model).
 - `game/scripts/cat_model.gd` — procedural 3D cat model: fur and eye colours, walk cycle, tail, boop and grooming poses.
 - `game/scripts/camera_rig.gd` — third-person orbit camera on a collision-aware spring arm.
-- `game/scripts/world.gd` — 3D furniture and wall collision, switch areas, puzzle and friendship behaviour (including line-of-sight and same-level checks).
-- `game/scripts/room_decor.gd` and `meshes.gd` — lighting, architecture, furniture and puzzle props for the sample room. Update these alongside room geometry when adding a house-based room.
-- `game/resources/living_room.tres` and `room_definition.gd` — editable 3D collision and puzzle layout, including starts, switches, key and door positions.
+- `game/scripts/world.gd` — switch areas, cat-to-cat separation, puzzle and friendship behaviour (including line-of-sight and same-level checks).
+- `game/scripts/house.gd` — the two-storey house: rooms, walls cut around doors and windows, stairs, furniture, outdoor surroundings and lighting. It is authored in real-world metres and scaled ×2 to cat height. Each solid piece adds its own collision.
+- `game/scripts/house_textures.gd` — procedural floorboard, carpet, tile, brick and tartan textures.
+- `game/scripts/puzzle_props.gd` and `meshes.gd` — paw switches, the treat pouch, feeder glow and shared mesh helpers.
+- `game/resources/our_house.tres` and `room_definition.gd` — puzzle layout: cat starts, switches, treats and feeder positions.
 - `game/scripts/main.gd` — split-screen viewports, HUD, hints, overlays, mouse camera and pause management.
 - `game/scripts/input_bindings.gd` — keyboard, two-device stick/D-pad, interact, jump, camera and pause bindings, installed on startup.
 - `game/tests/run.gd` — engine integration test suite.
@@ -89,7 +91,7 @@ godot --headless --path . --editor --import
 godot --headless --path . --fixed-fps 60 --script res://game/tests/run.gd --log-file .artifacts/godot/tests.log
 ```
 
-The test suite loads the actual game scene, sends keyboard, controller and action input through Godot, waits for native 3D physics, and exercises camera-relative movement, camera orbit, jumping onto furniture, camera wall clearance, the full cooperative puzzle, invalid interactions, collision blocking, idle proximity (including no interaction through furniture or across levels) and interruption, alternating groomers, pause/resume/restart, hints, help and HUD button signals. Headless testing passed **68 assertions**, with no failures.
+The test suite loads the actual game scene, sends keyboard, controller and action input through Godot, waits for native 3D physics, and exercises camera-relative movement, camera orbit, jumping onto furniture, climbing the stairs, walking between rooms through doorways, camera wall clearance, cats blocking each other from the side, head-on, from behind and when jumping, the full cooperative puzzle, invalid interactions, collision blocking, idle proximity (including no interaction through furniture or across levels) and interruption, alternating groomers, pause/resume/restart, hints, help and HUD button signals. Headless testing passed **119 assertions** (130 with rendered captures), with no failures.
 
 For the same suite plus real rendered-viewport PNGs (requires a desktop display):
 
@@ -97,7 +99,7 @@ For the same suite plus real rendered-viewport PNGs (requires a desktop display)
 godot --path . --fixed-fps 60 --disable-vsync --resolution 1280x800 --audio-driver Dummy --script res://game/tests/run.gd --log-file .artifacts/third-person/rendered-tests.log -- --capture
 ```
 
-The rendered run passed **78 assertions**: the same 68 gameplay and UI assertions plus ten screenshot saves. Screenshots cover the start view, camera orbit and eye colours, jumping, camera wall clearance, the switches, completion, boop, groom, help and an 800×500 window. Evidence is under the ignored `.artifacts/third-person/` directory. The window manager may constrain the requested viewport size; recorded PNG dimensions describe the actual capture.
+The rendered run passed **89 assertions**: the same 78 gameplay and UI assertions plus eleven screenshot saves. Screenshots cover the start view, camera orbit and eye colours, jumping, camera wall clearance, the switches, completion, boop, groom, help, cats touching nose to nose, and an 800×500 window. Evidence is under the ignored `.artifacts/third-person/` directory. The window manager may constrain the requested viewport size; recorded PNG dimensions describe the actual capture.
 
 Unverified: physical controllers, keyboard rollover, Windows/Linux execution, mobile behavior, standalone exports, and actual-house reconstruction. Controller tests inject two native device events; they do not prove physical controller connectivity. Screenshots show native Godot output rather than the browser prototype. System fonts have platform fallbacks; no external font downloads or network services are required by the native game.
 

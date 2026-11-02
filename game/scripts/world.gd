@@ -4,7 +4,10 @@ extends Node3D
 signal stage_changed(stage: int)
 signal friendship_changed(interaction: String)
 const CAT_SCENE = preload("res://game/scenes/cat.tscn")
-@export var room: HouseRoom = preload("res://game/resources/living_room.tres")
+const TREAT_REACH := 0.75
+const FEEDER_REACH := 1.8
+@export var room: HouseRoom = preload("res://game/resources/our_house.tres")
+var house: House3D
 var cats: Array[AdventureCat3D] = []
 var switches: Array[Area3D] = []
 var stage: int = 0
@@ -25,13 +28,9 @@ func _ready() -> void:
 		cats.append(cat)
 	cats[0].partner = cats[1]
 	cats[1].partner = cats[0]
-	for index in range(room.furniture.size()):
-		obstacle(room.furniture[index],"Furniture%d" % index)
-	obstacle(AABB(Vector3(-5,-0.2,-4.5),Vector3(10,0.2,9)),"Floor")
-	obstacle(AABB(Vector3(-5.15,0,-4.65),Vector3(10.3,3.2,0.15)),"BackWall")
-	obstacle(AABB(Vector3(-5.15,0,4.5),Vector3(10.3,3.2,0.15)),"FrontWall")
-	obstacle(AABB(Vector3(-5.15,0,-4.5),Vector3(0.15,3.2,9)),"LeftWall")
-	obstacle(AABB(Vector3(5,0,-4.5),Vector3(0.15,3.2,9)),"RightWall")
+	house = House3D.new()
+	house.name = "House"
+	add_child(house)
 	for index in range(room.switches.size()):
 		var area := Area3D.new()
 		area.name = "PawSwitch%d" % index
@@ -48,20 +47,9 @@ func _ready() -> void:
 		add_child(area)
 		switches.append(area)
 
-	var decor := RoomDecor3D.new()
-	decor.name = "RoomArtwork"
-	add_child(decor)
-
-func obstacle(bounds: AABB, node_name: String) -> void:
-	var body := StaticBody3D.new()
-	body.name = node_name
-	body.position = bounds.get_center()
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = bounds.size
-	collision.shape = shape
-	body.add_child(collision)
-	add_child(body)
+	var props := PuzzleProps3D.new()
+	props.name = "PuzzleProps"
+	add_child(props)
 
 func _physics_process(delta: float) -> void:
 	if is_paused or stage==3:
@@ -71,12 +59,13 @@ func _physics_process(delta: float) -> void:
 		set_stage(1)
 	if stage==1:
 		for cat in cats:
-			if cat.position.distance_to(room.key_position)<0.75 and cat.wants_interaction():
+			if cat.position.distance_to(room.treats_position)<TREAT_REACH and cat.wants_interaction():
 				set_stage(2)
-	if stage==2 and cats.all(func(cat: AdventureCat3D) -> bool: return cat.position.distance_to(room.door_position)<0.8):
+	if stage==2 and cats.all(func(cat: AdventureCat3D) -> bool: return cat.position.distance_to(room.feeder_position)<FEEDER_REACH):
 		if cats.any(func(cat: AdventureCat3D) -> bool: return cat.wants_interaction()):
 			set_stage(3)
 			set_paused(true)
+	separate_cats()
 	var active := cats.any(func(cat: AdventureCat3D) -> bool: return cat.moving or not cat.is_on_floor())
 	idle_seconds = 0 if active else idle_seconds+delta
 	var next := ""
@@ -91,6 +80,46 @@ func _physics_process(delta: float) -> void:
 		cat.interaction = interaction
 		cat.is_groomer = groomer==cat.player_index
 		cat.social_time = idle_seconds
+
+## Keeps the cats' bodies from passing through each other. A moving cat is stopped by an idle one;
+## otherwise both give way. Pushes respect walls and furniture, so a pinned cat passes the push on.
+func separate_cats() -> void:
+	for attempt in range(3):
+		var push := hitbox_push()
+		if push.is_zero_approx():
+			return
+		var share := 0.5
+		if cats[0].moving!=cats[1].moving:
+			share = 1.0 if cats[0].moving else 0.0
+		var blocked := shove(cats[0],push*share)
+		shove(cats[1],-push*(1-share)-blocked)
+
+func shove(cat: AdventureCat3D, motion: Vector3) -> Vector3:
+	if motion.is_zero_approx():
+		return Vector3.ZERO
+	var collision := cat.move_and_collide(motion)
+	return collision.get_remainder() if collision else Vector3.ZERO
+
+## Horizontal push that would move Freddie clear of Ollie's deepest overlapping hitbox.
+func hitbox_push() -> Vector3:
+	var deepest := Vector3.ZERO
+	for a in cats[0].hitboxes():
+		for b in cats[1].hitboxes():
+			var points := Geometry3D.get_closest_points_between_segments(a[0],a[1],b[0],b[1])
+			var gap: Vector3 = points[0]-points[1]
+			var reach: float = a[2]+b[2]
+			if gap.length()>=reach:
+				continue
+			var flat := Vector3(gap.x,0,gap.z)
+			if flat.length()<0.001:
+				flat = cats[0].global_position-cats[1].global_position
+				flat.y = 0
+				if flat.length()<0.001:
+					flat = Vector3.RIGHT
+			var needed := sqrt(reach*reach-gap.y*gap.y)-Vector3(gap.x,0,gap.z).length()+0.002
+			if needed>deepest.length():
+				deepest = flat.normalized()*needed
+	return deepest
 
 func can_socialize() -> bool:
 	var first := cats[0].global_position

@@ -3,6 +3,9 @@ extends CharacterBody3D
 
 @export_range(0,1) var player_index: int = 0
 @export var speed: float = 2.6
+## Cat-to-cat hitboxes in model space: [segment start, segment end, radius].
+## The spine capsule and head sphere follow the model as it turns; the room uses the upright capsule in cat.tscn.
+const HITBOXES := [[Vector3(0,0.31,-0.12),Vector3(0,0.31,0.26),0.19],[Vector3(0,0.49,-0.29),Vector3(0,0.49,-0.29),0.215]]
 var controls_enabled: bool = true
 var moving: bool = false
 var camera_yaw: float = 0.0
@@ -34,7 +37,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	if Input.is_action_just_pressed(prefix+"jump") and is_on_floor():
-		velocity.y = 4.5
+		velocity.y = 5.8
 		moving = true
 	move_and_slide()
 	if moving:
@@ -47,3 +50,9 @@ func _physics_process(delta: float) -> void:
 
 func wants_interaction() -> bool:
 	return controls_enabled and Input.is_action_pressed("cat%d_interact" % player_index)
+
+func hitboxes() -> Array:
+	var shapes := []
+	for box in HITBOXES:
+		shapes.append([model.global_transform*box[0],model.global_transform*box[1],box[2]])
+	return shapes

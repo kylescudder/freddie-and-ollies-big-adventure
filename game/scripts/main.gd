@@ -29,8 +29,8 @@ func _ready() -> void:
 
 	build_hud()
 
-const GOALS := ["Stand on both paw switches together.","Find the key by the cabinet.","Meet at the green door, together.","Home is better together."]
-const HINTS := ["One cat on each golden paw switch, at the same time. The switches sit on opposite sides of the rug.","The golden key is on the floor in front of the cabinet. Move close and press E, / or controller A.","Bring both cats to the green door, then press either cat's interact button.","Your first adventure is complete. Play again to explore."]
+const GOALS := ["Stand on both paw switches together.","Find the treats on the big bed upstairs.","Meet at the feeder for breakfast, together.","Home is better together."]
+const HINTS := ["One cat on each golden paw switch, at the same time. One is in the kitchen; the other is upstairs in the office.","The treats are on the tartan bed in the bedroom upstairs. Jump up beside them and press E, / or controller A.","Bring both cats to the automatic feeder by the living room window, then press either cat's interact button.","Your first adventure is complete. Play again to explore."]
 var ui: Control
 var objective: Label
 var steps: Label
@@ -66,7 +66,7 @@ func build_hud() -> void:
 	ui.add_child(divide)
 	panel(ui,Rect2(22,20,282,70),"263c33dc",12)
 	label(ui,Rect2(40,29,256,31),"freddie & ollie",25,"f8f1df",true)
-	label(ui,Rect2(42,65,254,18),"The living room · Sample house",11,"c0cebc")
+	label(ui,Rect2(42,65,254,18),"Our house · Two floors to explore",11,"c0cebc")
 	panel(ui,Rect2(352,20,576,70),"263c33e8",12)
 	steps = label(ui,Rect2(371,29,530,20),"A little teamwork · 1 of 3",11,"b9cfaf")
 	objective = label(ui,Rect2(371,53,535,27),GOALS[0],17,"fff7e4")
@@ -180,8 +180,8 @@ func _process(_delta: float) -> void:
 		var interact := "E" if index==0 else "/"
 		match world.stage:
 			0: prompts[index].text = "Stay here — your friend needs the other switch." if world.switches.any(func(area: Area3D) -> bool: return area.overlaps_body(cat)) else "Find a golden paw switch."
-			1: prompts[index].text = "%s / controller A   Pick up key" % interact if cat.position.distance_to(world.room.key_position)<0.75 else "A key is waiting by the cabinet."
-			2: prompts[index].text = "%s / controller A   Open together" % interact if cat.position.distance_to(world.room.door_position)<0.8 else "Meet your friend at the green door."
+			1: prompts[index].text = "%s / controller A   Grab the treats" % interact if cat.position.distance_to(world.room.treats_position)<world.TREAT_REACH else "Treats are hidden on the bed upstairs."
+			2: prompts[index].text = "%s / controller A   Breakfast time" % interact if cat.position.distance_to(world.room.feeder_position)<world.FEEDER_REACH else "Meet your friend at the feeder."
 			3: prompts[index].text = ""
 
 func toggle_pause() -> void:
@@ -201,10 +201,10 @@ func set_overlay(kind: String) -> void:
 			overlay_text.text = "Your adventure can wait a moment.\n\nEscape or controller Start to continue.\nR to start the room again."
 		"help":
 			overlay_title.text = "Two cats. Two little perspectives."
-			overlay_text.text = "Freddie: W A S D, E to interact, Space to jump.\nOllie: arrows, / to interact, Enter to jump.\nCamera: Q/C or right-drag; comma/period for Ollie.\nControllers: left stick move, right stick look, A interact, B jump.\n\nFind both paw switches, collect the key, then meet at the door. Leave the cats nearby for five seconds to boop and groom."
+			overlay_text.text = "Freddie: W A S D, E to interact, Space to jump.\nOllie: arrows, / to interact, Enter to jump.\nCamera: Q/C or right-drag; comma/period for Ollie.\nControllers: left stick move, right stick look, A interact, B jump.\n\nFind both paw switches, grab the treats from the bed, then meet at the feeder. Leave the cats nearby for five seconds to boop and groom."
 		"win":
 			overlay_title.text = "Better together."
-			overlay_text.text = "Two curious cats, one open door.\n\nYour first little adventure is complete."
+			overlay_text.text = "Two curious cats, one full breakfast bowl.\n\nYour first little adventure is complete."
 	overlay_primary.text = "Play again" if kind=="win" else "Keep exploring"
 	overlay_primary.grab_focus()
 
