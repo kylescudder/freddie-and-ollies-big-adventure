@@ -60,11 +60,11 @@ func layout() -> void:
 	opening("z",-2.0,-2.0,-0.8,0,0.85,2.1,"window")    # dining window over the yard
 	opening("x",-0.4,-4.4,-3.4,0,1.0,2.1,"window")     # kitchen window over the sink
 	opening("x",-0.4,-3.05,-2.25,0,1.0,1.95,"window")  # glass in the back door
-	opening("z",1.2,0.95,1.55,1,0.0,2.0,"door")        # landing ↔ office
-	opening("x",0.9,0.0,0.75,1,0.0,2.0,"door")         # landing ↔ bedroom
+	opening("z",1.2,0.95,1.55,1,0.0,2.0,"door")        # landing ↔ bedroom
+	opening("x",0.9,0.0,0.75,1,0.0,2.0,"door")         # landing ↔ office
 	opening("z",-2.0,1.0,1.6,1,0.0,2.0,"door")         # landing ↔ bathroom
-	opening("z",4.0,-0.6,0.8,1,0.8,2.15,"window")      # office front window
-	opening("z",-2.0,-2.0,-0.9,1,0.9,2.1,"window")     # bedroom window to the back
+	opening("z",4.0,-0.6,0.8,1,0.8,2.15,"window")      # bedroom front window
+	opening("z",-2.0,-2.0,-0.9,1,0.9,2.1,"window")     # office window to the back
 	opening("x",-0.4,-4.2,-3.4,1,1.1,2.0,"frosted")    # bathroom window
 
 	var oak := HouseTextures.boards("b5844f")
@@ -75,8 +75,8 @@ func layout() -> void:
 	room("Living room",Rect2(-2.4,-2.0,3.3,6.0),0,HouseTextures.boards("a8784a"),"ebe7df",{"feature":{"right":"a43d3a"}})
 	room("Kitchen",Rect2(-0.4,-5.6,2.8,3.6),0,HouseTextures.boards("c09262"),"d7dad8")
 	room("Landing",Rect2(0.9,-2.0,1.5,3.2),1,carpet,"d3d5de",{"floor_hole":STAIR_HOLE,"ceiling":HouseTextures.tiles("f5f4f0","e2e0da",32,32,0.9,false,0.95,0.01)})
-	room("Office",Rect2(-2.4,1.2,4.8,2.8),1,carpet,"a2aa92")
-	room("Bedroom",Rect2(-2.4,-2.0,3.3,3.2),1,HouseTextures.carpet("7a7b7d"),"e9e7e2",{"feature":{"front":"2b474c"}})
+	room("Office",Rect2(-2.4,-2.0,3.3,3.2),1,carpet,"a2aa92")
+	room("Bedroom",Rect2(-2.4,1.2,4.8,2.8),1,HouseTextures.carpet("7a7b7d"),"e9e7e2",{"feature":{"back":"2b474c"}})
 	room("Bathroom",Rect2(-0.4,-4.8,2.8,2.8),1,HouseTextures.tiles("4a4e51","3a3d40",64,64,1.2,false,0.4,0.05),"eeeeec")
 	room("Yard",Rect2(-2.4,-5.6,2.0,3.6),0,paving,"",{"outdoor":true,"wall_mat":brick,"low":{"left":1.8,"back":1.8}})
 	room("Street",Rect2(-2.4,4.0,4.8,2.2),0,paving,"",{"outdoor":true,"wall_mat":brick,"skip":["left","right","front"]})
@@ -508,94 +508,95 @@ func landing() -> void:
 
 func office() -> void:
 	var dark := paint("2a2a2c",0.5)
-	radiator(Vector3(-0.45,U+0.15,3.85),Vector3(1.1,0.5,0.08))
 	# Chimney breast with the cast-iron fireplace and the Spirited Away poster.
-	solid(Vector3(-2.4,U,2.0),Vector3(0.35,STOREY,1.2),paint("a2aa92"),"ChimneyBreast")
-	deco(Vector3(-2.07,U,2.2),Vector3(0.03,0.95,0.8),paint("1b1b1d",0.4),"Fireplace")
-	deco(Vector3(-2.06,U+0.08,2.4),Vector3(0.03,0.5,0.4),paint("0f0f10",0.6),"Grate")
-	deco(Vector3(-2.06,U,2.15),Vector3(0.28,0.02,0.9),paint("3a3a3c",0.6),"Hearth")
+	solid(Vector3(-2.4,U,-1.4),Vector3(0.35,STOREY,1.0),paint("a2aa92"),"ChimneyBreast")
+	deco(Vector3(-2.07,U,-1.25),Vector3(0.03,0.95,0.7),paint("1b1b1d",0.4),"Fireplace")
+	deco(Vector3(-2.06,U+0.08,-1.08),Vector3(0.03,0.5,0.36),paint("0f0f10",0.6),"Grate")
+	deco(Vector3(-2.06,U,-1.35),Vector3(0.28,0.02,0.9),paint("3a3a3c",0.6),"Hearth")
 	for index in range(6):
-		post(Vector3(-2.1,U+1.0,2.25+index*0.13),0.02,0.06+0.03*(index%2),paint(["7bb661","e9e9e9","d84b3e"][index%3]))
-	picture(Vector3(-2.05,U+1.62,2.6),true,1.0,0.72,0.95,"1b1b1d","e9d1b5","c9473f")
+		post(Vector3(-2.1,U+1.0,-1.25+index*0.13),0.02,0.06+0.03*(index%2),paint(["7bb661","e9e9e9","d84b3e"][index%3]))
+	picture(Vector3(-2.05,U+1.62,-0.9),true,1.0,0.72,0.95,"1b1b1d","e9d1b5","c9473f")
 	# Alcove shelves with books and LEGO cars.
 	for y in [0.9,1.25,1.6,1.95]:
-		shelf_row(Vector3(-2.4,U+y,3.22),Vector3(0.3,0,0.72),["c33b30","2d3c55","e4d3a8","2c2c2c","6c8a5b","e0a03c"],int(y*77))
-	deco(Vector3(-2.35,U+1.99,3.3),Vector3(0.18,0.08,0.38),paint("e46e2a",0.4),"LegoCar")
-	deco(Vector3(-2.35,U+1.29,3.4),Vector3(0.18,0.08,0.38),paint("1f1f22",0.4),"LegoCar")
-	# Desk with two monitors and the grey gaming chair.
-	solid(Vector3(-1.6,U+0.72,1.26),Vector3(1.8,0.04,0.7),dark,"Desk")
-	for corner in [Vector2(-1.55,1.3),Vector2(0.15,1.3),Vector2(-1.55,1.9),Vector2(0.15,1.9)]:
+		shelf_row(Vector3(-2.4,U+y,-0.3),Vector3(0.3,0,0.72),["c33b30","2d3c55","e4d3a8","2c2c2c","6c8a5b","e0a03c"],int(y*77))
+	deco(Vector3(-2.35,U+1.99,-0.22),Vector3(0.18,0.08,0.38),paint("e46e2a",0.4),"LegoCar")
+	deco(Vector3(-2.35,U+1.29,-0.12),Vector3(0.18,0.08,0.38),paint("1f1f22",0.4),"LegoCar")
+	# Desk against the bedroom wall with two monitors and the grey gaming chair.
+	solid(Vector3(-1.7,U+0.72,0.5),Vector3(1.8,0.04,0.66),dark,"Desk")
+	for corner in [Vector2(-1.65,0.55),Vector2(0.05,0.55),Vector2(-1.65,1.1),Vector2(0.05,1.1)]:
 		bar(Vector3(corner.x,U,corner.y),Vector3(corner.x,U+0.72,corner.y),0.02,dark)
 	for x in [-1.25,-0.55]:
-		deco(Vector3(x-0.3,U+0.92,1.38),Vector3(0.6,0.36,0.03),paint("161618",0.3),"Monitor")
-		deco(Vector3(x-0.28,U+0.94,1.412),Vector3(0.56,0.32,0.004),paint("27445a",0.2),"Screen")
-		bar(Vector3(x,U+0.76,1.42),Vector3(x,U+0.94,1.42),0.015,dark)
-	deco(Vector3(-1.1,U+0.76,1.7),Vector3(0.45,0.02,0.15),paint("1d1d1f",0.4),"Keyboard")
-	deco(Vector3(-1.75,U,1.3),Vector3(0.22,0.45,0.45),paint("1d1d1f",0.4),"PC")
-	solid(Vector3(-1.2,U,2.05),Vector3(0.55,0.5,0.55),paint("44464a",0.9),"GamingChair")
-	deco(Vector3(-1.2,U+0.5,2.5),Vector3(0.55,0.85,0.1),paint("44464a",0.9),"GamingChairBack")
-	deco(Vector3(-1.07,U+1.25,2.5),Vector3(0.29,0.18,0.12),paint("2e3033",0.9),"Headrest")
-	# 3D printer on its stand by the door, the leather armchair and posters.
-	solid(Vector3(1.75,U,1.28),Vector3(0.6,0.55,0.55),paint("e9e9e7",0.5),"PrinterStand")
-	deco(Vector3(1.8,U+0.55,1.33),Vector3(0.5,0.5,0.45),glass("dfe3e4",0.55),"Printer3D")
-	deco(Vector3(1.8,U+0.55,1.33),Vector3(0.5,0.05,0.45),paint("2b2b2d"),"PrinterBase")
-	post(Vector3(1.7,U+0.75,1.6),0.07,0.06,paint("e8782a",0.5))
-	solid(Vector3(1.45,U,3.05),Vector3(0.9,0.42,0.78),paint("3f4144",0.6),"Armchair")
-	solid(Vector3(1.45,U,3.78),Vector3(0.9,0.85,0.17),paint("3f4144",0.6),"ArmchairBack")
-	for x in [1.45,2.2]:
-		solid(Vector3(x,U,3.05),Vector3(0.15,0.62,0.9),paint("3f4144",0.6),"ArmchairArm")
-	deco(Vector3(1.7,U+0.42,3.2),Vector3(0.35,0.3,0.3),paint("232426",0.5),"PrinterParts")
-	picture(Vector3(2.4-SKIN,U+1.55,3.1),true,-1.0,0.6,0.85,"1b1b1d","efe6d6","c33b30")
-	picture(Vector3(2.4-SKIN,U+1.45,2.25),true,-1.0,0.35,0.5,"1b1b1d","d13c32","2b5aa8")
-	picture(Vector3(1.05,U+1.5,4.0-SKIN),false,-1.0,0.32,0.45,"1b1b1d","c9302c","2b4f9e")
-	door_leaf(Vector3(0.97,U,1.27),PI,0.6)
-	ceiling_light(Vector3(0.0,U+CEILING,2.6),0.25)
+		deco(Vector3(x-0.3,U+0.92,1.03),Vector3(0.6,0.36,0.03),paint("161618",0.3),"Monitor")
+	for x in [-1.25,-0.55]:
+		deco(Vector3(x-0.28,U+0.94,1.026),Vector3(0.56,0.32,0.004),paint("27445a",0.2),"Screen")
+		bar(Vector3(x,U+0.76,1.0),Vector3(x,U+0.94,1.0),0.015,dark)
+	deco(Vector3(-1.1,U+0.76,0.65),Vector3(0.45,0.02,0.15),paint("1d1d1f",0.4),"Keyboard")
+	deco(Vector3(-0.15,U,0.7),Vector3(0.22,0.45,0.45),paint("1d1d1f",0.4),"PC")
+	solid(Vector3(-1.15,U,-0.25),Vector3(0.55,0.5,0.55),paint("44464a",0.9),"GamingChair")
+	deco(Vector3(-1.15,U+0.5,-0.35),Vector3(0.55,0.85,0.1),paint("44464a",0.9),"GamingChairBack")
+	deco(Vector3(-1.02,U+1.25,-0.37),Vector3(0.29,0.18,0.12),paint("2e3033",0.9),"Headrest")
+	# Leather armchair under the back window; 3D printer on its stand in the corner by the door.
+	solid(Vector3(-1.95,U,-1.8),Vector3(0.9,0.42,0.78),paint("3f4144",0.6),"Armchair")
+	solid(Vector3(-1.95,U,-1.97),Vector3(0.9,0.85,0.17),paint("3f4144",0.6),"ArmchairBack")
+	for x in [-1.95,-1.2]:
+		solid(Vector3(x,U,-1.95),Vector3(0.15,0.62,0.9),paint("3f4144",0.6),"ArmchairArm")
+	solid(Vector3(0.3,U,-1.94),Vector3(0.55,0.55,0.6),paint("e9e9e7",0.5),"PrinterStand")
+	deco(Vector3(0.33,U+0.55,-1.89),Vector3(0.5,0.5,0.45),glass("dfe3e4",0.55),"Printer3D")
+	deco(Vector3(0.33,U+0.55,-1.89),Vector3(0.5,0.05,0.45),paint("2b2b2d"),"PrinterBase")
+	post(Vector3(0.55,U+0.75,-1.65),0.07,0.06,paint("e8782a",0.5))
+	deco(Vector3(0.4,U,-1.2),Vector3(0.35,0.3,0.3),paint("232426",0.5),"PrinterParts")
+	picture(Vector3(0.9-SKIN,U+1.55,-0.8),true,-1.0,0.6,0.85,"1b1b1d","efe6d6","c33b30")
+	picture(Vector3(0.9-SKIN,U+1.45,-1.6),true,-1.0,0.35,0.5,"1b1b1d","d13c32","2b5aa8")
+	picture(Vector3(-0.3,U+1.5,-2.0+SKIN),false,1.0,0.32,0.45,"1b1b1d","c9302c","2b4f9e")
+	door_leaf(Vector3(0.84,U,0.75),PI,0.75)
+	ceiling_light(Vector3(-0.75,U+CEILING,-0.4),0.25)
 
 func bedroom() -> void:
 	var white := paint("efede8",0.6)
 	var rustic := paint("8b6a45",0.75)
+	radiator(Vector3(-0.45,U+0.15,3.85),Vector3(1.1,0.5,0.08))
 	# Double bed against the teal wall: white slatted headboard and the red tartan duvet.
-	solid(Vector3(-1.75,U,-0.8),Vector3(1.4,0.3,2.0),white,"BedFrame")
-	solid(Vector3(-1.72,U+0.3,-0.78),Vector3(1.34,0.25,1.94),paint("f6f4ef",0.95),"Mattress")
-	deco(Vector3(-1.78,U+0.33,-0.83),Vector3(1.46,0.255,1.62),HouseTextures.tartan(),"Duvet")
-	solid(Vector3(-1.78,U,1.08),Vector3(1.46,1.05,0.07),white,"Headboard")
+	solid(Vector3(-1.6,U,1.27),Vector3(1.4,0.3,2.0),white,"BedFrame")
+	solid(Vector3(-1.57,U+0.3,1.3),Vector3(1.34,0.25,1.94),paint("f6f4ef",0.95),"Mattress")
+	deco(Vector3(-1.63,U+0.33,1.67),Vector3(1.46,0.255,1.62),HouseTextures.tartan(),"Duvet")
+	solid(Vector3(-1.63,U,1.2),Vector3(1.46,1.05,0.07),white,"Headboard")
 	for index in range(9):
-		deco(Vector3(-1.7+index*0.16,U+0.62,1.05),Vector3(0.05,0.36,0.03),white,"Slat")
-	for x in [-1.4,-0.7]:
-		ball(Vector3(x,U+0.64,0.9),Vector3(0.28,0.08,0.16),paint("6e7176",0.95))
+		deco(Vector3(-1.55+index*0.16,U+0.62,1.25),Vector3(0.05,0.36,0.03),white,"Slat")
+	for x in [-1.25,-0.55]:
+		ball(Vector3(x,U+0.64,1.45),Vector3(0.28,0.08,0.16),paint("6e7176",0.95))
 	# Bedside tables and lamps.
-	for x in [-0.3,-2.25]:
-		solid(Vector3(x,U,0.72),Vector3(0.42,0.55,0.42),rustic,"BedsideTable")
-		post(Vector3(x+0.21,U+0.62,0.93),0.04,0.14,paint("e8b8a4",0.5))
-		post(Vector3(x+0.21,U+0.76,0.93),0.1,0.14,glow)
+	for x in [-0.15,-2.05]:
+		solid(Vector3(x,U,1.25),Vector3(0.42,0.55,0.42),rustic,"BedsideTable")
+		post(Vector3(x+0.21,U+0.62,1.46),0.04,0.14,paint("e8b8a4",0.5))
+		post(Vector3(x+0.21,U+0.76,1.46),0.1,0.14,glow)
 	var lamp := OmniLight3D.new()
 	lamp.name = "BedsideLamp"
-	lamp.position = Vector3(-0.09,U+0.8,0.93)*S
+	lamp.position = Vector3(0.06,U+0.8,1.46)*S
 	lamp.light_color = Color("ffc98f")
 	lamp.light_energy = 0.7
 	lamp.omni_range = 3.0
 	add_child(lamp)
 	# Fireplace and poster, the chest of drawers, wardrobe and arched mirror.
-	solid(Vector3(-2.4,U,-1.4),Vector3(0.35,STOREY,1.0),paint("e9e7e2"),"ChimneyBreast")
-	deco(Vector3(-2.07,U,-1.25),Vector3(0.03,0.95,0.7),paint("1b1b1d",0.4),"Fireplace")
-	deco(Vector3(-2.06,U+0.08,-1.08),Vector3(0.03,0.5,0.36),paint("0f0f10",0.6),"Grate")
-	picture(Vector3(-2.05,U+1.6,-0.9),true,1.0,0.6,0.75,"f3efe6","eadfcd","b5442f")
+	solid(Vector3(-2.4,U,2.0),Vector3(0.35,STOREY,1.2),paint("e9e7e2"),"ChimneyBreast")
+	deco(Vector3(-2.07,U,2.25),Vector3(0.03,0.95,0.7),paint("1b1b1d",0.4),"Fireplace")
+	deco(Vector3(-2.06,U+0.08,2.42),Vector3(0.03,0.5,0.36),paint("0f0f10",0.6),"Grate")
+	picture(Vector3(-2.05,U+1.6,2.6),true,1.0,0.6,0.75,"f3efe6","eadfcd","b5442f")
 	for index in range(5):
-		ball(Vector3(-2.12,U+1.03,-1.3+index*0.15),Vector3(0.04,0.05,0.04),paint(["e9d3b0","d26d5b","8fb3c9"][index%3]))
-	solid(Vector3(-2.4,U,-0.32),Vector3(0.4,0.95,0.85),rustic,"ChestOfDrawers")
-	solid(Vector3(0.3,U,-1.94),Vector3(0.54,1.9,1.0),rustic,"Wardrobe")
-	deco(Vector3(0.29,U+0.05,-1.45),Vector3(0.01,1.8,0.01),paint("5a432b"),"WardrobeGap")
-	deco(Vector3(0.35,U+1.9,-1.85),Vector3(0.45,0.25,0.5),paint("6d6f73",0.6),"StorageBox")
-	solid(Vector3(0.44,U,-0.88),Vector3(0.4,0.8,0.8),rustic,"DrawerUnit")
+		ball(Vector3(-2.12,U+1.03,2.3+index*0.15),Vector3(0.04,0.05,0.04),paint(["e9d3b0","d26d5b","8fb3c9"][index%3]))
+	solid(Vector3(-2.4,U,3.2),Vector3(0.4,0.95,0.78),rustic,"ChestOfDrawers")
+	solid(Vector3(1.86,U,2.9),Vector3(0.54,1.9,1.0),rustic,"Wardrobe")
+	deco(Vector3(1.85,U+0.05,3.4),Vector3(0.01,1.8,0.01),paint("5a432b"),"WardrobeGap")
+	deco(Vector3(1.91,U+1.9,3.0),Vector3(0.45,0.25,0.5),paint("6d6f73",0.6),"StorageBox")
+	solid(Vector3(2.0,U,1.9),Vector3(0.4,0.8,0.8),rustic,"DrawerUnit")
 	for y in [0.2,0.45,0.68]:
-		deco(Vector3(0.43,U+y,-0.84),Vector3(0.01,0.02,0.72),paint("5a432b"),"DrawerLine")
-	deco(Vector3(-0.72,U,-1.94),Vector3(0.46,1.4,0.03),paint("1b1b1d",0.4),"MirrorFrame")
-	deco(Vector3(-0.69,U+0.03,-1.905),Vector3(0.4,1.34,0.004),paint("cfd8dc",0.05),"Mirror")
-	ball(Vector3(-0.49,U+1.4,-1.925),Vector3(0.23,0.2,0.015),paint("1b1b1d",0.4))
-	ball(Vector3(-0.49,U+1.4,-1.905),Vector3(0.2,0.17,0.006),paint("cfd8dc",0.05))
-	deco(Vector3(-2.0,U+1.25,-1.93),Vector3(1.1,0.85,0.02),paint("2e3337",0.9),"Blind")
-	door_leaf(Vector3(0.84,U,0.75),PI,0.75)
-	ceiling_light(Vector3(-0.8,U+CEILING,-0.4),0.2)
+		deco(Vector3(1.99,U+y,1.94),Vector3(0.01,0.02,0.72),paint("5a432b"),"DrawerLine")
+	deco(Vector3(1.0,U,3.94),Vector3(0.46,1.4,0.03),paint("1b1b1d",0.4),"MirrorFrame")
+	deco(Vector3(1.03,U+0.03,3.931),Vector3(0.4,1.34,0.004),paint("cfd8dc",0.05),"Mirror")
+	ball(Vector3(1.23,U+1.4,3.955),Vector3(0.23,0.2,0.015),paint("1b1b1d",0.4))
+	ball(Vector3(1.23,U+1.4,3.931),Vector3(0.2,0.17,0.006),paint("cfd8dc",0.05))
+	deco(Vector3(-0.65,U+1.25,3.91),Vector3(1.5,0.85,0.02),paint("2e3337",0.9),"Blind")
+	door_leaf(Vector3(0.97,U,1.27),PI,0.6)
+	ceiling_light(Vector3(0.0,U+CEILING,2.6),0.2)
 
 func bathroom() -> void:
 	var green := HouseTextures.tiles("2f6b4f","cfd8d2",64,32,0.6,true,0.15,0.06)
