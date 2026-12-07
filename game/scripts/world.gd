@@ -6,6 +6,9 @@ signal friendship_changed(interaction: String)
 const CAT_SCENE = preload("res://game/scenes/cat.tscn")
 const TREAT_REACH := 0.75
 const FEEDER_REACH := 1.8
+## Paw pad radius plus the cat's capsule radius, and how far above the pad a cat can stand.
+const SWITCH_REACH := 0.5
+const SWITCH_HEIGHT := 0.5
 @export var room: HouseRoom = preload("res://game/resources/our_house.tres")
 var house: House3D
 var cats: Array[AdventureCat3D] = []
@@ -130,7 +133,14 @@ func can_socialize() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func switch_active(index: int) -> bool:
-	return switches[index].has_overlapping_bodies()
+	return cats.any(func(cat: AdventureCat3D) -> bool: return on_switch(cat,index))
+
+## Area overlaps lag a couple of physics steps after a cat is moved directly (as on restart), so a
+## reported overlap only counts while the cat is actually standing on the pad.
+func on_switch(cat: AdventureCat3D, index: int) -> bool:
+	var area := switches[index]
+	var offset := cat.position-area.position
+	return area.overlaps_body(cat) and Vector2(offset.x,offset.z).length()<SWITCH_REACH and absf(offset.y)<SWITCH_HEIGHT
 
 func set_stage(value: int) -> void:
 	stage = value

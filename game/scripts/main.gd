@@ -179,7 +179,7 @@ func _process(_delta: float) -> void:
 		var cat := world.cats[index]
 		var interact := "E" if index==0 else "/"
 		match world.stage:
-			0: prompts[index].text = "Stay here — your friend needs the other switch." if world.switches.any(func(area: Area3D) -> bool: return area.overlaps_body(cat)) else "Find a golden paw switch."
+			0: prompts[index].text = "Stay here — your friend needs the other switch." if range(world.switches.size()).any(func(switch: int) -> bool: return world.on_switch(cat,switch)) else "Find a golden paw switch."
 			1: prompts[index].text = "%s / controller A   Grab the treats" % interact if cat.position.distance_to(world.room.treats_position)<world.TREAT_REACH else "Treats are hidden on the bed upstairs."
 			2: prompts[index].text = "%s / controller A   Breakfast time" % interact if cat.position.distance_to(world.room.feeder_position)<world.FEEDER_REACH else "Meet your friend at the feeder."
 			3: prompts[index].text = ""

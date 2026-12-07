@@ -7,20 +7,21 @@ jobs:
   e2e:
     name: E2E tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@c5a866b6ab867e88becbed4467b93592bce69f8a
+      - name: Check shell scripts
+        run: nix develop --command shellcheck tools/godot tools/test Play.command
       - name: Exercise the real game in headless mode
-        run: |
-          set -o pipefail
-          mkdir -p artifacts/e2e-ci
-          { nix develop --command tools/godot --headless --fixed-fps 60 --script res://game/tests/run.gd --log-file .artifacts/godot/tests.log; } 2>&1 | tee artifacts/e2e-ci/run.log
+        run: nix develop --command tools/test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: game-e2e-evidence
-          path: artifacts/e2e-ci/
+          path: .artifacts/godot/
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7

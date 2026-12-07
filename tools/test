@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Run every engine suite headless against the real game and fail on anything short of a full pass:
+# a failed check, a missing or empty scenario, too few checks, an engine/script error, or a hang.
+# Logs and results land in .artifacts/godot/. Set GODOT to choose the engine (see tools/godot).
+set -euo pipefail
+
+game_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$game_root"
+out=.artifacts/godot
+limit_seconds="${GODOT_TEST_TIMEOUT:-300}"
+mkdir -p "$out" .artifacts/third-person
+
+# Each suite and the fewest checks it may report. Raise a floor when adding tests; never lower it
+# without saying why in the pull request.
+suites=("unit:17" "run:162")
+
+command -v jq >/dev/null 2>&1 || { echo 'tools/test needs jq.' >&2; exit 1; }
+
+# Committed tests must not be placeholders or switched off.
+if grep -nE '\b(TODO|FIXME|XXX)\b|\b(skip|pending|todo)\(|^\s*if (false|0):|^\s*return\s*#' game/tests/*.gd; then
+  echo 'FAIL: placeholder or disabled test code in game/tests (see above).' >&2
+  exit 1
+fi
+
+status=0
+for entry in "${suites[@]}"; do
+  suite="${entry%%:*}"
+  minimum="${entry##*:}"
+  results="$out/$suite-results.json"
+  console="$out/$suite.console.log"
+  rm -f "$results"
+
+  tools/godot --headless --fixed-fps 60 --script "res://game/tests/$suite.gd" --log-file "$out/$suite.log" >"$console" 2>&1 &
+  pid=$!
+  (
+    sleep "$limit_seconds"
+    echo "FAIL: $suite exceeded ${limit_seconds}s; stopping Godot." >&2
+    kill -TERM "$pid" 2>/dev/null
+  ) &
+  watchdog=$!
+  exit_code=0
+  wait "$pid" || exit_code=$?
+  pkill -P "$watchdog" 2>/dev/null || true
+  kill "$watchdog" 2>/dev/null || true
+  wait "$watchdog" 2>/dev/null || true
+  cat "$console"
+
+  problems=()
+  [[ "$exit_code" -eq 0 ]] || problems+=("Godot exited with $exit_code")
+  if grep -qE 'SCRIPT ERROR|Parse Error|^ERROR:' "$console"; then
+    problems+=("engine or script errors in the log")
+  fi
+  if [[ ! -s "$results" ]]; then
+    problems+=("no results file at $results")
+  else
+    passed=0 failed=1 complete=false completed=0 expected=0
+    read -r passed failed complete completed expected < <(jq -r '[.passed, .failed, .complete, (.scenarios_completed|length), (.scenarios_expected|length)] | @tsv' "$results") || true
+    [[ "$failed" -eq 0 ]] || problems+=("$failed failed")
+    [[ "$complete" == true ]] || problems+=("suite did not reach the end")
+    [[ "$completed" -eq "$expected" && "$expected" -gt 0 ]] || problems+=("$completed of $expected scenarios completed")
+    [[ "$passed" -ge "$minimum" ]] || problems+=("$passed checks passed, below the floor of $minimum")
+  fi
+
+  if [[ ${#problems[@]} -eq 0 ]]; then
+    echo "OK: $suite — $passed checks passed, $completed/$expected scenarios"
+  else
+    status=1
+    printf 'FAIL: %s — %s\n' "$suite" "$(IFS=';'; echo "${problems[*]}")" >&2
+  fi
+done
+exit "$status"

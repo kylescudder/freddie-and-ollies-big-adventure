@@ -57,6 +57,8 @@
             pkgs.bash
             pkgs.coreutils
             pkgs.findutils
+            pkgs.jq
+            pkgs.shellcheck
           ]
           ++ nixpkgs.lib.optional (godotFor pkgs != null) (godotFor pkgs);
           shellHook =
